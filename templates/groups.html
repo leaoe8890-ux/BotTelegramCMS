@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+
+{% block title %}Grupos - Bot Telegram CMS{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3">
+                <i class="fas fa-layer-group me-2"></i>Gerenciar Grupos
+            </h1>
+        </div>
+    </div>
+</div>
+
+<!-- Filtros e Busca -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-body">
+                <form method="GET" class="row g-3">
+                    <div class="col-md-4">
+                        <label for="search" class="form-label">Buscar</label>
+                        <input type="text" class="form-control" id="search" name="search" 
+                               placeholder="Nome do grupo..." value="{{ request.args.get('search', '') }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="type" class="form-label">Tipo</label>
+                        <select class="form-select" id="type" name="type">
+                            <option value="">Todos</option>
+                            <option value="group" {% if request.args.get('type') == 'group' %}selected{% endif %}>Grupo</option>
+                            <option value="supergroup" {% if request.args.get('type') == 'supergroup' %}selected{% endif %}>Supergrupo</option>
+                            <option value="channel" {% if request.args.get('type') == 'channel' %}selected{% endif %}>Canal</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="status" class="form-label">Status</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="">Todos</option>
+                            <option value="active" {% if request.args.get('status') == 'active' %}selected{% endif %}>Ativos</option>
+                            <option value="inactive" {% if request.args.get('status') == 'inactive' %}selected{% endif %}>Inativos</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-search me-1"></i>Filtrar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lista de Grupos -->
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    Lista de Grupos ({{ groups.total }} total)
+                </h6>
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn btn-sm btn-outline-success" onclick="exportGroups()">
+                        <i class="fas fa-download me-1"></i>Exportar
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if groups.items %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Grupo</th>
+                                    <th>Telegram ID</th>
+                                    <th>Tipo</th>
+                                    <th>Status</th>
+                                    <th>Cadastro</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for group in groups.items %}
+                                <tr>
+                                    <td>{{ group.id }}</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-sm bg-info rounded-circle d-flex align-items-center justify-content-center me-3">
+                                                <i class="fas fa-users text-white"></i>
+                                            </div>
+                                            <div>
+                                                <div class="fw-bold">{{ group.title or 'N/A' }}</div>
+                                                <small class="text-muted">ID: {{ group.telegram_id }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <code>{{ group.telegram_id }}</code>
+                                    </td>
+                                    <td>
+                                        {% if group.type == 'group' %}
+                                            <span class="badge bg-primary">Grupo</span>
+                                        {% elif group.type == 'supergroup' %}
+                                            <span class="badge bg-success">Supergrupo</span>
+                                        {% elif group.type == 'channel' %}
+                                            <span class="badge bg-info">Canal</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">{{ group.type or 'N/A' }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if group.is_active %}
+                                            <span class="badge bg-success">Ativo</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">Inativo</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            {{ group.created_at.strftime('%d/%m/%Y %H:%M') }}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a href="{{ url_for('toggle_group', group_id=group.id) }}" 
+                                               class="btn btn-sm {% if group.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}"
+                                               onclick="return confirm('Tem certeza que deseja {% if group.is_active %}desativar{% else %}ativar{% endif %} este grupo?')">
+                                                <i class="fas fa-{% if group.is_active %}pause{% else %}play{% endif %}"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-sm btn-outline-info" 
+                                                    onclick="viewGroupDetails({{ group.id }})">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Paginação -->
+                    {% if groups.pages > 1 %}
+                    <nav aria-label="Navegação de páginas">
+                        <ul class="pagination justify-content-center">
+                            {% if groups.has_prev %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('groups', page=groups.prev_num, **request.args) }}">
+                                        <i class="fas fa-chevron-left"></i>
+                                    </a>
+                                </li>
+                            {% endif %}
+
+                            {% for page_num in groups.iter_pages() %}
+                                {% if page_num %}
+                                    {% if page_num != groups.page %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="{{ url_for('groups', page=page_num, **request.args) }}">
+                                                {{ page_num }}
+                                            </a>
+                                        </li>
+                                    {% else %}
+                                        <li class="page-item active">
+                                            <span class="page-link">{{ page_num }}</span>
+                                        </li>
+                                    {% endif %}
+                                {% else %}
+                                    <li class="page-item disabled">
+                                        <span class="page-link">...</span>
+                                    </li>
+                                {% endif %}
+                            {% endfor %}
+
+                            {% if groups.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('groups', page=groups.next_num, **request.args) }}">
+                                        <i class="fas fa-chevron-right"></i>
+                                    </a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-layer-group fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">Nenhum grupo encontrado</h5>
+                        <p class="text-muted">Não há grupos cadastrados no sistema ainda.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Estatísticas dos Grupos -->
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card border-primary shadow">
+            <div class="card-body text-center">
+                <i class="fas fa-users fa-2x text-primary mb-2"></i>
+                <h5 class="card-title">Grupos Normais</h5>
+                <h3 class="text-primary">{{ groups.items | selectattr('type', 'equalto', 'group') | list | length }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-success shadow">
+            <div class="card-body text-center">
+                <i class="fas fa-user-friends fa-2x text-success mb-2"></i>
+                <h5 class="card-title">Supergrupos</h5>
+                <h3 class="text-success">{{ groups.items | selectattr('type', 'equalto', 'supergroup') | list | length }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-info shadow">
+            <div class="card-body text-center">
+                <i class="fas fa-broadcast-tower fa-2x text-info mb-2"></i>
+                <h5 class="card-title">Canais</h5>
+                <h3 class="text-info">{{ groups.items | selectattr('type', 'equalto', 'channel') | list | length }}</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Detalhes do Grupo -->
+<div class="modal fade" id="groupDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-layer-group me-2"></i>Detalhes do Grupo
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="groupDetailsContent">
+                <div class="text-center">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Carregando...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function viewGroupDetails(groupId) {
+    const modal = new bootstrap.Modal(document.getElementById('groupDetailsModal'));
+    const content = document.getElementById('groupDetailsContent');
+    
+    // Mostrar loading
+    content.innerHTML = `
+        <div class="text-center">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Carregando...</span>
+            </div>
+        </div>
+    `;
+    
+    modal.show();
+    
+    // Simular carregamento de dados (implementar endpoint real)
+    setTimeout(() => {
+        content.innerHTML = `
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>Informações Básicas</h6>
+                    <table class="table table-sm">
+                        <tr><td><strong>ID:</strong></td><td>${groupId}</td></tr>
+                        <tr><td><strong>Nome:</strong></td><td>Grupo Exemplo</td></tr>
+                        <tr><td><strong>Tipo:</strong></td><td>Supergrupo</td></tr>
+                        <tr><td><strong>Telegram ID:</strong></td><td>-1001234567890</td></tr>
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    <h6>Estatísticas</h6>
+                    <table class="table table-sm">
+                        <tr><td><strong>Cadastro:</strong></td><td>01/08/2025</td></tr>
+                        <tr><td><strong>Última Atividade:</strong></td><td>03/08/2025</td></tr>
+                        <tr><td><strong>Mensagens Enviadas:</strong></td><td>150</td></tr>
+                        <tr><td><strong>Status:</strong></td><td><span class="badge bg-success">Ativo</span></td></tr>
+                    </table>
+                </div>
+            </div>
+        `;
+    }, 1000);
+}
+</script>
+{% endblock %}

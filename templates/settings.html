@@ -1,0 +1,421 @@
+{% extends "base.html" %}
+
+{% block title %}Configurações - Bot Telegram CMS{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3">
+                <i class="fas fa-cog me-2"></i>Configurações do Sistema
+            </h1>
+        </div>
+    </div>
+</div>
+
+<form method="POST" action="{{ url_for('update_settings') }}">
+    <div class="row">
+        <!-- Configurações Gerais -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-robot me-2"></i>Configurações do Bot
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="bot_name" class="form-label">
+                            <i class="fas fa-tag me-1"></i>Nome do Bot
+                        </label>
+                        <input type="text" class="form-control" id="bot_name" name="config_bot_name" 
+                               value="{{ configs | selectattr('key', 'equalto', 'bot_name') | map(attribute='value') | first or 'Bot Telegram CMS' }}"
+                               placeholder="Nome do seu bot">
+                        <div class="form-text">Nome que aparecerá nas mensagens e interface.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="bot_description" class="form-label">
+                            <i class="fas fa-align-left me-1"></i>Descrição do Bot
+                        </label>
+                        <textarea class="form-control" id="bot_description" name="config_bot_description" rows="3"
+                                  placeholder="Descrição do seu bot">{{ configs | selectattr('key', 'equalto', 'bot_description') | map(attribute='value') | first or 'Bot com painel de administração' }}</textarea>
+                        <div class="form-text">Descrição que aparecerá no painel e documentação.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="maintenance_mode" name="config_maintenance_mode" 
+                                   {% if configs | selectattr('key', 'equalto', 'maintenance_mode') | map(attribute='value') | first == 'true' %}checked{% endif %}>
+                            <label class="form-check-label" for="maintenance_mode">
+                                <i class="fas fa-tools me-1"></i>Modo de Manutenção
+                            </label>
+                        </div>
+                        <div class="form-text">Quando ativo, o bot responderá apenas com mensagem de manutenção.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Configurações de Mensagens -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-success">
+                        <i class="fas fa-envelope me-2"></i>Configurações de Mensagens
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="welcome_message" class="form-label">
+                            <i class="fas fa-hand-wave me-1"></i>Mensagem de Boas-vindas
+                        </label>
+                        <textarea class="form-control" id="welcome_message" name="config_welcome_message" rows="4"
+                                  placeholder="Mensagem de boas-vindas...">{{ configs | selectattr('key', 'equalto', 'welcome_message') | map(attribute='value') | first or '🤖 Olá! Bem-vindo ao nosso bot!\n\nEscolha uma das opções abaixo:' }}</textarea>
+                        <div class="form-text">Mensagem enviada quando usuário usa /start.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="help_message" class="form-label">
+                            <i class="fas fa-question-circle me-1"></i>Mensagem de Ajuda
+                        </label>
+                        <textarea class="form-control" id="help_message" name="config_help_message" rows="3"
+                                  placeholder="Mensagem de ajuda...">{{ configs | selectattr('key', 'equalto', 'help_message') | map(attribute='value') | first or 'ℹ️ Este bot oferece várias funcionalidades.\n\nUse os botões do menu para navegar.' }}</textarea>
+                        <div class="form-text">Mensagem enviada quando usuário usa /help.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="maintenance_message" class="form-label">
+                            <i class="fas fa-tools me-1"></i>Mensagem de Manutenção
+                        </label>
+                        <textarea class="form-control" id="maintenance_message" name="config_maintenance_message" rows="3"
+                                  placeholder="Mensagem de manutenção...">{{ configs | selectattr('key', 'equalto', 'maintenance_message') | map(attribute='value') | first or '🔧 Bot em manutenção!\n\nEstamos trabalhando para melhorar nossos serviços. Tente novamente em alguns minutos.' }}</textarea>
+                        <div class="form-text">Mensagem enviada quando modo manutenção está ativo.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Configurações de Contato -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-info">
+                        <i class="fas fa-address-book me-2"></i>Informações de Contato
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="support_telegram" class="form-label">
+                            <i class="fab fa-telegram me-1"></i>Telegram de Suporte
+                        </label>
+                        <input type="text" class="form-control" id="support_telegram" name="config_support_telegram" 
+                               value="{{ configs | selectattr('key', 'equalto', 'support_telegram') | map(attribute='value') | first or '@suporte_bot' }}"
+                               placeholder="@suporte_bot">
+                        <div class="form-text">Username do Telegram para suporte.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="support_email" class="form-label">
+                            <i class="fas fa-envelope me-1"></i>Email de Suporte
+                        </label>
+                        <input type="email" class="form-control" id="support_email" name="config_support_email" 
+                               value="{{ configs | selectattr('key', 'equalto', 'support_email') | map(attribute='value') | first or 'suporte@botcms.com' }}"
+                               placeholder="suporte@botcms.com">
+                        <div class="form-text">Email para contato de suporte.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="support_whatsapp" class="form-label">
+                            <i class="fab fa-whatsapp me-1"></i>WhatsApp de Suporte
+                        </label>
+                        <input type="text" class="form-control" id="support_whatsapp" name="config_support_whatsapp" 
+                               value="{{ configs | selectattr('key', 'equalto', 'support_whatsapp') | map(attribute='value') | first or '+55 11 99999-9999' }}"
+                               placeholder="+55 11 99999-9999">
+                        <div class="form-text">Número do WhatsApp para suporte.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Configurações de Preços -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-warning">
+                        <i class="fas fa-dollar-sign me-2"></i>Configurações de Preços
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="price_individual" class="form-label">
+                            <i class="fas fa-user me-1"></i>Preço Plano Individual (R$)
+                        </label>
+                        <input type="number" class="form-control" id="price_individual" name="config_price_individual" 
+                               value="{{ configs | selectattr('key', 'equalto', 'price_individual') | map(attribute='value') | first or '10' }}"
+                               min="0" step="0.01" placeholder="10.00">
+                        <div class="form-text">Preço mensal do plano individual.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="price_basic" class="form-label">
+                            <i class="fas fa-layer-group me-1"></i>Preço Plano Básico (R$)
+                        </label>
+                        <input type="number" class="form-control" id="price_basic" name="config_price_basic" 
+                               value="{{ configs | selectattr('key', 'equalto', 'price_basic') | map(attribute='value') | first or '15' }}"
+                               min="0" step="0.01" placeholder="15.00">
+                        <div class="form-text">Preço mensal do plano básico para grupos.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="price_premium" class="form-label">
+                            <i class="fas fa-crown me-1"></i>Preço Plano Premium (R$)
+                        </label>
+                        <input type="number" class="form-control" id="price_premium" name="config_price_premium" 
+                               value="{{ configs | selectattr('key', 'equalto', 'price_premium') | map(attribute='value') | first or '25' }}"
+                               min="0" step="0.01" placeholder="25.00">
+                        <div class="form-text">Preço mensal do plano premium.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="price_enterprise" class="form-label">
+                            <i class="fas fa-building me-1"></i>Preço Plano Enterprise (R$)
+                        </label>
+                        <input type="number" class="form-control" id="price_enterprise" name="config_price_enterprise" 
+                               value="{{ configs | selectattr('key', 'equalto', 'price_enterprise') | map(attribute='value') | first or '50' }}"
+                               min="0" step="0.01" placeholder="50.00">
+                        <div class="form-text">Preço mensal do plano enterprise.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Configurações Avançadas -->
+        <div class="col-lg-12 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-danger">
+                        <i class="fas fa-cogs me-2"></i>Configurações Avançadas
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="auto_backup" name="config_auto_backup" 
+                                           {% if configs | selectattr('key', 'equalto', 'auto_backup') | map(attribute='value') | first == 'true' %}checked{% endif %}>
+                                    <label class="form-check-label" for="auto_backup">
+                                        <i class="fas fa-database me-1"></i>Backup Automático
+                                    </label>
+                                </div>
+                                <div class="form-text">Fazer backup automático do banco de dados.</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="log_messages" name="config_log_messages" 
+                                           {% if configs | selectattr('key', 'equalto', 'log_messages') | map(attribute='value') | first == 'true' %}checked{% endif %}>
+                                    <label class="form-check-label" for="log_messages">
+                                        <i class="fas fa-file-alt me-1"></i>Log de Mensagens
+                                    </label>
+                                </div>
+                                <div class="form-text">Registrar todas as mensagens em log.</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="analytics" name="config_analytics" 
+                                           {% if configs | selectattr('key', 'equalto', 'analytics') | map(attribute='value') | first == 'true' %}checked{% endif %}>
+                                    <label class="form-check-label" for="analytics">
+                                        <i class="fas fa-chart-bar me-1"></i>Analytics Avançado
+                                    </label>
+                                </div>
+                                <div class="form-text">Coletar dados analíticos detalhados.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="max_users_per_group" class="form-label">
+                                    <i class="fas fa-users me-1"></i>Máx. Usuários por Grupo
+                                </label>
+                                <input type="number" class="form-control" id="max_users_per_group" name="config_max_users_per_group" 
+                                       value="{{ configs | selectattr('key', 'equalto', 'max_users_per_group') | map(attribute='value') | first or '1000' }}"
+                                       min="1" placeholder="1000">
+                                <div class="form-text">Limite máximo de usuários por grupo.</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="rate_limit" class="form-label">
+                                    <i class="fas fa-tachometer-alt me-1"></i>Limite de Taxa (msg/min)
+                                </label>
+                                <input type="number" class="form-control" id="rate_limit" name="config_rate_limit" 
+                                       value="{{ configs | selectattr('key', 'equalto', 'rate_limit') | map(attribute='value') | first or '30' }}"
+                                       min="1" placeholder="30">
+                                <div class="form-text">Máximo de mensagens por minuto por usuário.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Botões de Ação -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <button type="button" class="btn btn-info me-2" onclick="previewSettings()">
+                                <i class="fas fa-eye me-2"></i>Visualizar Alterações
+                            </button>
+                            <button type="button" class="btn btn-warning me-2" onclick="resetSettings()">
+                                <i class="fas fa-undo me-2"></i>Restaurar Padrões
+                            </button>
+                        </div>
+                        <div>
+                            <button type="button" class="btn btn-secondary me-2" onclick="location.reload()">
+                                <i class="fas fa-times me-2"></i>Cancelar
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Salvar Configurações
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<!-- Modal de Preview -->
+<div class="modal fade" id="previewModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-eye me-2"></i>Preview das Configurações
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info">
+                    <strong>Como as mensagens aparecerão no bot:</strong>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Mensagem de Boas-vindas:</h6>
+                        <div class="border rounded p-3 bg-light mb-3">
+                            <div id="previewWelcome"></div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Mensagem de Ajuda:</h6>
+                        <div class="border rounded p-3 bg-light mb-3">
+                            <div id="previewHelp"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <h6>Informações de Contato:</h6>
+                <div class="border rounded p-3 bg-light">
+                    <div id="previewContact"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function previewSettings() {
+    const welcomeMessage = document.getElementById('welcome_message').value;
+    const helpMessage = document.getElementById('help_message').value;
+    const supportTelegram = document.getElementById('support_telegram').value;
+    const supportEmail = document.getElementById('support_email').value;
+    const supportWhatsapp = document.getElementById('support_whatsapp').value;
+    
+    document.getElementById('previewWelcome').innerHTML = welcomeMessage.replace(/\n/g, '<br>');
+    document.getElementById('previewHelp').innerHTML = helpMessage.replace(/\n/g, '<br>');
+    
+    const contactInfo = `
+        <strong>Telegram:</strong> ${supportTelegram}<br>
+        <strong>Email:</strong> ${supportEmail}<br>
+        <strong>WhatsApp:</strong> ${supportWhatsapp}
+    `;
+    document.getElementById('previewContact').innerHTML = contactInfo;
+    
+    const modal = new bootstrap.Modal(document.getElementById('previewModal'));
+    modal.show();
+}
+
+function resetSettings() {
+    if (confirm('Tem certeza que deseja restaurar todas as configurações para os valores padrão?')) {
+        // Restaurar valores padrão
+        document.getElementById('bot_name').value = 'Bot Telegram CMS';
+        document.getElementById('bot_description').value = 'Bot com painel de administração';
+        document.getElementById('welcome_message').value = '🤖 Olá! Bem-vindo ao nosso bot!\n\nEscolha uma das opções abaixo:';
+        document.getElementById('help_message').value = 'ℹ️ Este bot oferece várias funcionalidades.\n\nUse os botões do menu para navegar.';
+        document.getElementById('maintenance_message').value = '🔧 Bot em manutenção!\n\nEstamos trabalhando para melhorar nossos serviços. Tente novamente em alguns minutos.';
+        document.getElementById('support_telegram').value = '@suporte_bot';
+        document.getElementById('support_email').value = 'suporte@botcms.com';
+        document.getElementById('support_whatsapp').value = '+55 11 99999-9999';
+        document.getElementById('price_individual').value = '10';
+        document.getElementById('price_basic').value = '15';
+        document.getElementById('price_premium').value = '25';
+        document.getElementById('price_enterprise').value = '50';
+        document.getElementById('max_users_per_group').value = '1000';
+        document.getElementById('rate_limit').value = '30';
+        
+        // Desmarcar checkboxes
+        document.getElementById('maintenance_mode').checked = false;
+        document.getElementById('auto_backup').checked = false;
+        document.getElementById('log_messages').checked = false;
+        document.getElementById('analytics').checked = false;
+        
+        alert('Configurações restauradas para os valores padrão!');
+    }
+}
+
+// Auto-resize textareas
+document.querySelectorAll('textarea').forEach(function(textarea) {
+    textarea.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = this.scrollHeight + 'px';
+    });
+});
+
+// Validação de formulário
+document.querySelector('form').addEventListener('submit', function(e) {
+    const requiredFields = this.querySelectorAll('[required]');
+    let isValid = true;
+    
+    requiredFields.forEach(function(field) {
+        if (!field.value.trim()) {
+            field.classList.add('is-invalid');
+            isValid = false;
+        } else {
+            field.classList.remove('is-invalid');
+        }
+    });
+    
+    if (!isValid) {
+        e.preventDefault();
+        alert('Por favor, preencha todos os campos obrigatórios.');
+    }
+});
+</script>
+{% endblock %}

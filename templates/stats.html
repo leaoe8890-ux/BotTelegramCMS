@@ -1,0 +1,530 @@
+{% extends "base.html" %}
+
+{% block title %}Estatísticas - Bot Telegram CMS{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3">
+                <i class="fas fa-chart-bar me-2"></i>Estatísticas e Relatórios
+            </h1>
+            <div class="btn-group" role="group">
+                <button type="button" class="btn btn-outline-primary" onclick="refreshStats()">
+                    <i class="fas fa-sync-alt me-1"></i>Atualizar
+                </button>
+                <button type="button" class="btn btn-outline-success" onclick="exportStats()">
+                    <i class="fas fa-download me-1"></i>Exportar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cards de Estatísticas Resumidas -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Total de Usuários
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="totalUsers">
+                            {{ daily_stats[-1].total_users if daily_stats else 0 }}
+                        </div>
+                        <div class="text-xs text-success">
+                            <i class="fas fa-arrow-up"></i>
+                            <span id="usersGrowth">+12%</span> desde ontem
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-users fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Usuários Ativos (7 dias)
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="activeUsers">
+                            {{ daily_stats[-1].active_users if daily_stats else 0 }}
+                        </div>
+                        <div class="text-xs text-success">
+                            <i class="fas fa-arrow-up"></i>
+                            <span id="activeGrowth">+8%</span> desde ontem
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-user-check fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            Novos Usuários (Hoje)
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="newUsers">
+                            {{ daily_stats[-1].new_users if daily_stats else 0 }}
+                        </div>
+                        <div class="text-xs text-info">
+                            <i class="fas fa-calendar"></i>
+                            Últimas 24h
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-user-plus fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            Mensagens Enviadas
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="messagesSent">
+                            {{ daily_stats[-1].messages_sent if daily_stats else 0 }}
+                        </div>
+                        <div class="text-xs text-warning">
+                            <i class="fas fa-envelope"></i>
+                            Hoje
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-paper-plane fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Gráficos -->
+<div class="row mb-4">
+    <!-- Gráfico de Usuários -->
+    <div class="col-xl-8 col-lg-7">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="fas fa-chart-area me-2"></i>Crescimento de Usuários
+                </h6>
+                <div class="btn-group btn-group-sm" role="group">
+                    <input type="radio" class="btn-check" name="chartPeriod" id="period7" value="7" checked>
+                    <label class="btn btn-outline-primary" for="period7">7 dias</label>
+                    
+                    <input type="radio" class="btn-check" name="chartPeriod" id="period30" value="30">
+                    <label class="btn btn-outline-primary" for="period30">30 dias</label>
+                    
+                    <input type="radio" class="btn-check" name="chartPeriod" id="period90" value="90">
+                    <label class="btn btn-outline-primary" for="period90">90 dias</label>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-area">
+                    <canvas id="userGrowthChart" width="100%" height="320"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráfico de Pizza - Tipos de Usuários -->
+    <div class="col-xl-4 col-lg-5">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="fas fa-chart-pie me-2"></i>Distribuição de Usuários
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-pie pt-4 pb-2">
+                    <canvas id="userDistributionChart"></canvas>
+                </div>
+                <div class="mt-4 text-center small">
+                    <span class="mr-2">
+                        <i class="fas fa-circle text-primary"></i> Ativos
+                    </span>
+                    <span class="mr-2">
+                        <i class="fas fa-circle text-success"></i> Novos
+                    </span>
+                    <span class="mr-2">
+                        <i class="fas fa-circle text-info"></i> Inativos
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabela de Estatísticas Detalhadas -->
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="fas fa-table me-2"></i>Estatísticas Detalhadas (Últimos 30 dias)
+                </h6>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-outline-primary active" onclick="showTable('daily')">
+                        Diário
+                    </button>
+                    <button type="button" class="btn btn-outline-primary" onclick="showTable('weekly')">
+                        Semanal
+                    </button>
+                    <button type="button" class="btn btn-outline-primary" onclick="showTable('monthly')">
+                        Mensal
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover" id="statsTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Data</th>
+                                <th>Total Usuários</th>
+                                <th>Usuários Ativos</th>
+                                <th>Novos Usuários</th>
+                                <th>Total Grupos</th>
+                                <th>Mensagens Enviadas</th>
+                                <th>Taxa de Crescimento</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stat in daily_stats %}
+                            <tr>
+                                <td>{{ stat.date.strftime('%d/%m/%Y') }}</td>
+                                <td>
+                                    <span class="fw-bold">{{ stat.total_users }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-success">{{ stat.active_users }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary">{{ stat.new_users }}</span>
+                                </td>
+                                <td>{{ stat.total_groups }}</td>
+                                <td>{{ stat.messages_sent }}</td>
+                                <td>
+                                    {% if loop.index > 1 %}
+                                        {% set prev_stat = daily_stats[loop.index0 - 1] %}
+                                        {% if prev_stat.total_users > 0 %}
+                                            {% set growth = ((stat.total_users - prev_stat.total_users) / prev_stat.total_users * 100) %}
+                                            {% if growth > 0 %}
+                                                <span class="text-success">
+                                                    <i class="fas fa-arrow-up"></i> +{{ "%.1f"|format(growth) }}%
+                                                </span>
+                                            {% elif growth < 0 %}
+                                                <span class="text-danger">
+                                                    <i class="fas fa-arrow-down"></i> {{ "%.1f"|format(growth) }}%
+                                                </span>
+                                            {% else %}
+                                                <span class="text-muted">0%</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Métricas Adicionais -->
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card border-primary shadow">
+            <div class="card-body text-center">
+                <i class="fas fa-clock fa-2x text-primary mb-3"></i>
+                <h5 class="card-title">Tempo Médio de Sessão</h5>
+                <h3 class="text-primary">4m 32s</h3>
+                <p class="text-muted">Por usuário ativo</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-success shadow">
+            <div class="card-body text-center">
+                <i class="fas fa-mouse-pointer fa-2x text-success mb-3"></i>
+                <h5 class="card-title">Taxa de Interação</h5>
+                <h3 class="text-success">78.5%</h3>
+                <p class="text-muted">Usuários que clicam em botões</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-info shadow">
+            <div class="card-body text-center">
+                <i class="fas fa-redo fa-2x text-info mb-3"></i>
+                <h5 class="card-title">Taxa de Retorno</h5>
+                <h3 class="text-info">65.2%</h3>
+                <p class="text-muted">Usuários que retornam</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let userGrowthChart = null;
+let userDistributionChart = null;
+
+// Carregar dados iniciais
+document.addEventListener('DOMContentLoaded', function() {
+    loadUserGrowthChart();
+    loadUserDistributionChart();
+    setupEventListeners();
+});
+
+function setupEventListeners() {
+    // Listener para mudança de período
+    document.querySelectorAll('input[name="chartPeriod"]').forEach(function(radio) {
+        radio.addEventListener('change', function() {
+            loadUserGrowthChart(this.value);
+        });
+    });
+}
+
+function loadUserGrowthChart(period = 7) {
+    fetch(`/api/stats/users?period=${period}`)
+        .then(response => response.json())
+        .then(data => {
+            createUserGrowthChart(data);
+        })
+        .catch(error => {
+            console.error('Erro ao carregar dados do gráfico:', error);
+        });
+}
+
+function createUserGrowthChart(data) {
+    const ctx = document.getElementById('userGrowthChart').getContext('2d');
+    
+    if (userGrowthChart) {
+        userGrowthChart.destroy();
+    }
+
+    userGrowthChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: data.dates || [],
+            datasets: [{
+                label: 'Total de Usuários',
+                data: data.total_users || [],
+                borderColor: '#4e73df',
+                backgroundColor: 'rgba(78, 115, 223, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.3
+            }, {
+                label: 'Usuários Ativos',
+                data: data.active_users || [],
+                borderColor: '#1cc88a',
+                backgroundColor: 'rgba(28, 200, 138, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.3
+            }, {
+                label: 'Novos Usuários',
+                data: data.new_users || [],
+                borderColor: '#36b9cc',
+                backgroundColor: 'rgba(54, 185, 204, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.3
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: {
+                        usePointStyle: true,
+                        padding: 20
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.1)'
+                    }
+                },
+                x: {
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.1)'
+                    }
+                }
+            },
+            interaction: {
+                intersect: false,
+                mode: 'index'
+            }
+        }
+    });
+}
+
+function loadUserDistributionChart() {
+    const ctx = document.getElementById('userDistributionChart').getContext('2d');
+    
+    userDistributionChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Usuários Ativos', 'Novos Usuários', 'Usuários Inativos'],
+            datasets: [{
+                data: [65, 20, 15], // Dados de exemplo
+                backgroundColor: ['#4e73df', '#1cc88a', '#36b9cc'],
+                borderColor: ['#4e73df', '#1cc88a', '#36b9cc'],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            cutout: '60%'
+        }
+    });
+}
+
+function showTable(period) {
+    // Atualizar botões ativos
+    document.querySelectorAll('.btn-group .btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+    
+    // Carregar dados da tabela baseado no período
+    fetch(`/api/stats/table?period=${period}`)
+        .then(response => response.json())
+        .then(data => {
+            updateStatsTable(data);
+        })
+        .catch(error => {
+            console.error('Erro ao carregar dados da tabela:', error);
+        });
+}
+
+function updateStatsTable(data) {
+    const tbody = document.querySelector('#statsTable tbody');
+    tbody.innerHTML = '';
+    
+    data.forEach(stat => {
+        const row = `
+            <tr>
+                <td>${stat.date}</td>
+                <td><span class="fw-bold">${stat.total_users}</span></td>
+                <td><span class="badge bg-success">${stat.active_users}</span></td>
+                <td><span class="badge bg-primary">${stat.new_users}</span></td>
+                <td>${stat.total_groups}</td>
+                <td>${stat.messages_sent}</td>
+                <td>${stat.growth_rate}</td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+function refreshStats() {
+    const btn = event.target;
+    const originalText = btn.innerHTML;
+    
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Atualizando...';
+    btn.disabled = true;
+    
+    // Simular atualização
+    setTimeout(() => {
+        location.reload();
+    }, 2000);
+}
+
+function exportStats() {
+    const btn = event.target;
+    const originalText = btn.innerHTML;
+    
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Exportando...';
+    btn.disabled = true;
+    
+    fetch('/api/export/stats')
+        .then(response => response.blob())
+        .then(blob => {
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = `estatisticas_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+            
+            showNotification('Estatísticas exportadas com sucesso!', 'success');
+        })
+        .catch(error => {
+            console.error('Erro na exportação:', error);
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+            showNotification('Erro ao exportar estatísticas', 'error');
+        });
+}
+
+function showNotification(message, type) {
+    const alertClass = type === 'error' ? 'danger' : type;
+    const alertHtml = `
+        <div class="alert alert-${alertClass} alert-dismissible fade show position-fixed" 
+             style="top: 20px; right: 20px; z-index: 9999; min-width: 300px;" role="alert">
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    
+    document.body.insertAdjacentHTML('beforeend', alertHtml);
+    
+    setTimeout(function() {
+        const alerts = document.querySelectorAll('.alert');
+        if (alerts.length > 0) {
+            const lastAlert = alerts[alerts.length - 1];
+            const bsAlert = new bootstrap.Alert(lastAlert);
+            bsAlert.close();
+        }
+    }, 3000);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,374 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if button %}Editar Botão{% else %}Novo Botão{% endif %} - Bot Telegram CMS
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3">
+                <i class="fas fa-mouse-pointer me-2"></i>
+                {% if button %}Editar Botão{% else %}Novo Botão{% endif %}
+            </h1>
+            <a href="{{ url_for('buttons') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Voltar
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    {% if button %}Editar Dados do Botão{% else %}Dados do Novo Botão{% endif %}
+                </h6>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="mb-3">
+                                <label for="text" class="form-label">
+                                    <i class="fas fa-font me-1"></i>Texto do Botão *
+                                </label>
+                                <input type="text" class="form-control" id="text" name="text" 
+                                       value="{{ button.text if button else '' }}" 
+                                       placeholder="Ex: Alugar para o seu Grupo" required>
+                                <div class="form-text">
+                                    Texto que aparecerá no botão do menu.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="emoji" class="form-label">
+                                    <i class="fas fa-smile me-1"></i>Emoji
+                                </label>
+                                <input type="text" class="form-control" id="emoji" name="emoji" 
+                                       value="{{ button.emoji if button else '' }}" 
+                                       placeholder="🏠" maxlength="10">
+                                <div class="form-text">
+                                    Emoji opcional para o botão.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="callback_data" class="form-label">
+                            <i class="fas fa-code me-1"></i>Callback Data *
+                        </label>
+                        <input type="text" class="form-control" id="callback_data" name="callback_data" 
+                               value="{{ button.callback_data if button else '' }}" 
+                               placeholder="Ex: alugar_grupo" required>
+                        <div class="form-text">
+                            Identificador único que será enviado quando o botão for clicado.
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="order_position" class="form-label">
+                                    <i class="fas fa-sort-numeric-down me-1"></i>Posição na Ordem
+                                </label>
+                                <input type="number" class="form-control" id="order_position" name="order_position" 
+                                       value="{{ button.order_position if button else 0 }}" 
+                                       min="0" max="100">
+                                <div class="form-text">
+                                    Ordem de exibição no menu (0 = primeiro).
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Status</label>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="is_active" name="is_active" 
+                                           {% if not button or button.is_active %}checked{% endif %}>
+                                    <label class="form-check-label" for="is_active">
+                                        <i class="fas fa-toggle-on me-1"></i>Botão Ativo
+                                    </label>
+                                </div>
+                                <div class="form-text">
+                                    Apenas botões ativos aparecerão no menu.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <button type="button" class="btn btn-info" onclick="previewButton()">
+                            <i class="fas fa-eye me-2"></i>Visualizar
+                        </button>
+                        <div>
+                            <a href="{{ url_for('buttons') }}" class="btn btn-secondary me-2">
+                                <i class="fas fa-times me-2"></i>Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>
+                                {% if button %}Atualizar{% else %}Criar{% endif %}
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Preview em Tempo Real -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-info">
+                    <i class="fas fa-mobile-alt me-2"></i>Preview em Tempo Real
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="telegram-preview p-3 bg-light rounded text-center">
+                    <button id="livePreviewButton" class="btn btn-outline-primary telegram-button">
+                        🏠 Alugar para o seu Grupo
+                    </button>
+                </div>
+                <div class="mt-2 text-center">
+                    <small class="text-muted">
+                        Callback: <code id="livePreviewCallback">alugar_grupo</code>
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Callbacks Disponíveis -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-success">
+                    <i class="fas fa-list me-2"></i>Callbacks Disponíveis
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item px-0 py-2 callback-item" data-callback="alugar_grupo">
+                        <strong>alugar_grupo</strong>
+                        <small class="text-muted d-block">Informações sobre aluguel</small>
+                    </div>
+                    <div class="list-group-item px-0 py-2 callback-item" data-callback="funcoes">
+                        <strong>funcoes</strong>
+                        <small class="text-muted d-block">Lista de funcionalidades</small>
+                    </div>
+                    <div class="list-group-item px-0 py-2 callback-item" data-callback="novidades">
+                        <strong>novidades</strong>
+                        <small class="text-muted d-block">Últimas atualizações</small>
+                    </div>
+                    <div class="list-group-item px-0 py-2 callback-item" data-callback="painel_web">
+                        <strong>painel_web</strong>
+                        <small class="text-muted d-block">Link para o painel</small>
+                    </div>
+                    <div class="list-group-item px-0 py-2 callback-item" data-callback="atendimento">
+                        <strong>atendimento</strong>
+                        <small class="text-muted d-block">Contato para suporte</small>
+                    </div>
+                    <div class="list-group-item px-0 py-2 callback-item" data-callback="individual">
+                        <strong>individual</strong>
+                        <small class="text-muted d-block">Plano individual</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Emojis Sugeridos -->
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-warning">
+                    <i class="fas fa-smile me-2"></i>Emojis Sugeridos
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap gap-2">
+                    <span class="emoji-suggestion badge bg-light text-dark" data-emoji="🏠">🏠</span>
+                    <span class="emoji-suggestion badge bg-light text-dark" data-emoji="🔧">🔧</span>
+                    <span class="emoji-suggestion badge bg-light text-dark" data-emoji="⭐">⭐</span>
+                    <span class="emoji-suggestion badge bg-light text-dark" data-emoji="🟣">🟣</span>
+                    <span class="emoji-suggestion badge bg-light text-dark" data-emoji="💬">💬</span>
+                    <span class="emoji-suggestion badge bg-light text-dark" data-emoji="👤">👤</span>
+                    <span class="emoji-suggestion badge bg-light text-dark" data-emoji="📋">📋</span>
+                    <span class="emoji-suggestion badge bg-light text-dark" data-emoji="⚙️">⚙️</span>
+                    <span class="emoji-suggestion badge bg-light text-dark" data-emoji="💰">💰</span>
+                    <span class="emoji-suggestion badge bg-light text-dark" data-emoji="📊">📊</span>
+                    <span class="emoji-suggestion badge bg-light text-dark" data-emoji="🎯">🎯</span>
+                    <span class="emoji-suggestion badge bg-light text-dark" data-emoji="🚀">🚀</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Preview -->
+<div class="modal fade" id="previewModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-eye me-2"></i>Preview do Botão
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info">
+                    <strong>Como aparecerá no Telegram:</strong>
+                </div>
+                <div class="telegram-preview p-3 bg-light rounded text-center">
+                    <button id="modalPreviewButton" class="btn btn-outline-primary telegram-button">
+                        <!-- Conteúdo será preenchido via JavaScript -->
+                    </button>
+                </div>
+                <div class="mt-3 text-center">
+                    <strong>Callback Data:</strong> <code id="modalPreviewCallback"></code>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Preview em tempo real
+function updateLivePreview() {
+    const emoji = document.getElementById('emoji').value;
+    const text = document.getElementById('text').value;
+    const callbackData = document.getElementById('callback_data').value;
+    
+    const buttonText = emoji ? `${emoji} ${text}` : text || 'Texto do Botão';
+    document.getElementById('livePreviewButton').textContent = buttonText;
+    document.getElementById('livePreviewCallback').textContent = callbackData || 'callback_data';
+}
+
+// Preview no modal
+function previewButton() {
+    const emoji = document.getElementById('emoji').value;
+    const text = document.getElementById('text').value;
+    const callbackData = document.getElementById('callback_data').value;
+    
+    const buttonText = emoji ? `${emoji} ${text}` : text || 'Texto do Botão';
+    document.getElementById('modalPreviewButton').textContent = buttonText;
+    document.getElementById('modalPreviewCallback').textContent = callbackData || 'callback_data';
+    
+    const modal = new bootstrap.Modal(document.getElementById('previewModal'));
+    modal.show();
+}
+
+// Event listeners para preview em tempo real
+document.getElementById('text').addEventListener('input', updateLivePreview);
+document.getElementById('emoji').addEventListener('input', updateLivePreview);
+document.getElementById('callback_data').addEventListener('input', updateLivePreview);
+
+// Clique nos callbacks sugeridos
+document.querySelectorAll('.callback-item').forEach(function(item) {
+    item.addEventListener('click', function() {
+        const callback = this.getAttribute('data-callback');
+        document.getElementById('callback_data').value = callback;
+        updateLivePreview();
+        
+        // Highlight temporário
+        this.classList.add('bg-primary', 'text-white');
+        setTimeout(() => {
+            this.classList.remove('bg-primary', 'text-white');
+        }, 300);
+    });
+});
+
+// Clique nos emojis sugeridos
+document.querySelectorAll('.emoji-suggestion').forEach(function(emoji) {
+    emoji.addEventListener('click', function() {
+        const emojiValue = this.getAttribute('data-emoji');
+        document.getElementById('emoji').value = emojiValue;
+        updateLivePreview();
+        
+        // Highlight temporário
+        this.classList.add('bg-primary', 'text-white');
+        setTimeout(() => {
+            this.classList.remove('bg-primary', 'text-white');
+            this.classList.add('bg-light', 'text-dark');
+        }, 300);
+    });
+});
+
+// Validação em tempo real do callback_data
+document.getElementById('callback_data').addEventListener('input', function(e) {
+    let value = e.target.value;
+    // Remove caracteres não permitidos
+    value = value.toLowerCase().replace(/[^a-z0-9_]/g, '');
+    e.target.value = value;
+});
+
+// Inicializar preview
+updateLivePreview();
+</script>
+
+<style>
+.telegram-preview {
+    max-width: 300px;
+    margin: 0 auto;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.telegram-button {
+    border-radius: 8px;
+    font-weight: 500;
+    padding: 8px 16px;
+    font-size: 14px;
+    border: 1px solid #0088cc;
+    color: #0088cc;
+    background: white;
+    transition: all 0.2s;
+    min-width: 200px;
+}
+
+.telegram-button:hover {
+    background: #0088cc;
+    color: white;
+}
+
+.callback-item {
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 0.375rem;
+}
+
+.callback-item:hover {
+    background-color: #f8f9fa;
+}
+
+.emoji-suggestion {
+    cursor: pointer;
+    font-size: 1.2em;
+    transition: all 0.2s;
+}
+
+.emoji-suggestion:hover {
+    transform: scale(1.2);
+}
+
+.form-control:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+    transform: translateY(-1px);
+}
+</style>
+{% endblock %}

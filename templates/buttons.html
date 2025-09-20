@@ -1,0 +1,346 @@
+{% extends "base.html" %}
+
+{% block title %}Botões - Bot Telegram CMS{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3">
+                <i class="fas fa-mouse-pointer me-2"></i>Gerenciar Botões
+            </h1>
+            <a href="{{ url_for('new_button') }}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Novo Botão
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Lista de Botões -->
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    Botões do Menu Principal
+                </h6>
+            </div>
+            <div class="card-body">
+                {% if buttons %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Ordem</th>
+                                    <th>Botão</th>
+                                    <th>Callback Data</th>
+                                    <th>Status</th>
+                                    <th>Criação</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="buttonsTable">
+                                {% for button in buttons %}
+                                <tr data-button-id="{{ button.id }}">
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <span class="badge bg-secondary me-2">{{ button.order_position }}</span>
+                                            <div class="btn-group-vertical btn-group-sm">
+                                                <button type="button" class="btn btn-outline-primary btn-sm" 
+                                                        onclick="moveButton({{ button.id }}, 'up')" 
+                                                        {% if loop.first %}disabled{% endif %}>
+                                                    <i class="fas fa-chevron-up"></i>
+                                                </button>
+                                                <button type="button" class="btn btn-outline-primary btn-sm" 
+                                                        onclick="moveButton({{ button.id }}, 'down')" 
+                                                        {% if loop.last %}disabled{% endif %}>
+                                                    <i class="fas fa-chevron-down"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            {% if button.emoji %}
+                                                <span class="me-2" style="font-size: 1.2em;">{{ button.emoji }}</span>
+                                            {% endif %}
+                                            <strong>{{ button.text }}</strong>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <code class="bg-light px-2 py-1 rounded">{{ button.callback_data }}</code>
+                                    </td>
+                                    <td>
+                                        {% if button.is_active %}
+                                            <span class="badge bg-success">Ativo</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">Inativo</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            {{ button.created_at.strftime('%d/%m/%Y %H:%M') }}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <button type="button" class="btn btn-sm btn-outline-info" 
+                                                    onclick="previewButton('{{ button.emoji or '' }}', '{{ button.text }}', '{{ button.callback_data }}')">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <a href="{{ url_for('edit_button', button_id=button.id) }}" 
+                                               class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-sm btn-outline-danger" 
+                                                    onclick="confirmDelete('{{ button.id }}', '{{ button.text }}')">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-mouse-pointer fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">Nenhum botão encontrado</h5>
+                        <p class="text-muted">Crie seu primeiro botão personalizado para o menu.</p>
+                        <a href="{{ url_for('new_button') }}" class="btn btn-primary">
+                            <i class="fas fa-plus me-2"></i>Criar Primeiro Botão
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Preview do Menu -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-info shadow">
+            <div class="card-header bg-info text-white">
+                <h6 class="m-0">
+                    <i class="fas fa-mobile-alt me-2"></i>Preview do Menu no Telegram
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="telegram-preview p-3 bg-light rounded">
+                    <div class="message-bubble mb-3">
+                        <div class="bg-primary text-white p-3 rounded">
+                            🤖 Olá! Bem-vindo ao nosso bot!<br><br>
+                            Escolha uma das opções abaixo:
+                        </div>
+                    </div>
+                    
+                    <div class="inline-keyboard">
+                        {% if buttons %}
+                            <div class="row g-2">
+                                {% for button in buttons %}
+                                    {% if button.is_active %}
+                                        <div class="col-6">
+                                            <button class="btn btn-outline-primary w-100 telegram-button">
+                                                {% if button.emoji %}{{ button.emoji }} {% endif %}{{ button.text }}
+                                            </button>
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="text-muted text-center">Nenhum botão ativo para exibir</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dicas de Uso -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-dark">
+                <h6 class="m-0">
+                    <i class="fas fa-lightbulb me-2"></i>Dicas de Uso
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Callback Data Especiais:</h6>
+                        <ul class="list-unstyled">
+                            <li><code>alugar_grupo</code> - Informações sobre aluguel</li>
+                            <li><code>funcoes</code> - Lista de funcionalidades</li>
+                            <li><code>novidades</code> - Últimas atualizações</li>
+                            <li><code>painel_web</code> - Link para o painel</li>
+                            <li><code>atendimento</code> - Contato para suporte</li>
+                            <li><code>individual</code> - Plano individual</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Emojis Recomendados:</h6>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span class="badge bg-light text-dark">🏠 Casa</span>
+                            <span class="badge bg-light text-dark">🔧 Ferramenta</span>
+                            <span class="badge bg-light text-dark">⭐ Estrela</span>
+                            <span class="badge bg-light text-dark">🟣 Círculo Roxo</span>
+                            <span class="badge bg-light text-dark">💬 Balão de Fala</span>
+                            <span class="badge bg-light text-dark">👤 Pessoa</span>
+                            <span class="badge bg-light text-dark">📋 Prancheta</span>
+                            <span class="badge bg-light text-dark">⚙️ Engrenagem</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Preview -->
+<div class="modal fade" id="previewModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-eye me-2"></i>Preview do Botão
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <div class="telegram-preview p-3 bg-light rounded">
+                    <button id="previewButton" class="btn btn-outline-primary telegram-button">
+                        <!-- Conteúdo será preenchido via JavaScript -->
+                    </button>
+                </div>
+                <div class="mt-3">
+                    <strong>Callback Data:</strong> <code id="previewCallback"></code>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Confirmação de Exclusão -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Confirmar Exclusão
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Tem certeza que deseja excluir o botão <strong id="deleteButtonText"></strong>?</p>
+                <p class="text-muted">Esta ação não pode ser desfeita.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <form id="deleteForm" method="POST" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash me-2"></i>Excluir
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function previewButton(emoji, text, callbackData) {
+    const buttonText = emoji ? `${emoji} ${text}` : text;
+    document.getElementById('previewButton').textContent = buttonText;
+    document.getElementById('previewCallback').textContent = callbackData;
+    
+    const modal = new bootstrap.Modal(document.getElementById('previewModal'));
+    modal.show();
+}
+
+function confirmDelete(buttonId, buttonText) {
+    document.getElementById('deleteButtonText').textContent = buttonText;
+    document.getElementById('deleteForm').action = `/admin/buttons/${buttonId}/delete`;
+    
+    const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    modal.show();
+}
+
+function moveButton(buttonId, direction) {
+    const formData = new FormData();
+    formData.append('button_id', buttonId);
+    formData.append('direction', direction);
+    
+    fetch('/admin/buttons/reorder', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Erro ao reordenar botões');
+        }
+    })
+    .catch(error => {
+        console.error('Erro:', error);
+        alert('Erro ao reordenar botões');
+    });
+}
+
+// Drag and drop para reordenar (implementação futura)
+// Sortable.create(document.getElementById('buttonsTable'), {
+//     animation: 150,
+//     ghostClass: 'sortable-ghost',
+//     onEnd: function(evt) {
+//         // Implementar reordenação via AJAX
+//     }
+// });
+</script>
+
+<style>
+.telegram-preview {
+    max-width: 400px;
+    margin: 0 auto;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.message-bubble {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.telegram-button {
+    border-radius: 8px;
+    font-weight: 500;
+    padding: 8px 12px;
+    font-size: 14px;
+    border: 1px solid #0088cc;
+    color: #0088cc;
+    background: white;
+    transition: all 0.2s;
+}
+
+.telegram-button:hover {
+    background: #0088cc;
+    color: white;
+}
+
+.inline-keyboard .row {
+    max-width: 300px;
+    margin: 0 auto;
+}
+
+.sortable-ghost {
+    opacity: 0.4;
+}
+</style>
+{% endblock %}

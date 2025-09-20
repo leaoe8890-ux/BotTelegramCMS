@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if message %}Editar Mensagem{% else %}Nova Mensagem{% endif %} - Bot Telegram CMS
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3">
+                <i class="fas fa-envelope me-2"></i>
+                {% if message %}Editar Mensagem{% else %}Nova Mensagem{% endif %}
+            </h1>
+            <a href="{{ url_for('messages') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Voltar
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    {% if message %}Editar Dados da Mensagem{% else %}Dados da Nova Mensagem{% endif %}
+                </h6>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="key" class="form-label">
+                            <i class="fas fa-key me-1"></i>Chave da Mensagem *
+                        </label>
+                        <input type="text" class="form-control" id="key" name="key" 
+                               value="{{ message.key if message else '' }}" 
+                               placeholder="Ex: welcome, help, error..." required>
+                        <div class="form-text">
+                            Identificador único da mensagem. Use apenas letras minúsculas, números e underscore.
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="title" class="form-label">
+                            <i class="fas fa-heading me-1"></i>Título *
+                        </label>
+                        <input type="text" class="form-control" id="title" name="title" 
+                               value="{{ message.title if message else '' }}" 
+                               placeholder="Título descritivo da mensagem" required>
+                        <div class="form-text">
+                            Nome amigável para identificar a mensagem no painel.
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="content" class="form-label">
+                            <i class="fas fa-align-left me-1"></i>Conteúdo da Mensagem *
+                        </label>
+                        <textarea class="form-control" id="content" name="content" rows="10" 
+                                  placeholder="Digite o conteúdo da mensagem..." required>{{ message.content if message else '' }}</textarea>
+                        <div class="form-text">
+                            Conteúdo que será enviado pelo bot. Suporta formatação HTML básica.
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="is_active" name="is_active" 
+                                   {% if not message or message.is_active %}checked{% endif %}>
+                            <label class="form-check-label" for="is_active">
+                                <i class="fas fa-toggle-on me-1"></i>Mensagem Ativa
+                            </label>
+                        </div>
+                        <div class="form-text">
+                            Apenas mensagens ativas serão utilizadas pelo bot.
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <button type="button" class="btn btn-info" onclick="previewMessage()">
+                            <i class="fas fa-eye me-2"></i>Visualizar
+                        </button>
+                        <div>
+                            <a href="{{ url_for('messages') }}" class="btn btn-secondary me-2">
+                                <i class="fas fa-times me-2"></i>Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>
+                                {% if message %}Atualizar{% else %}Criar{% endif %}
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Ajuda de Formatação -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-success">
+                    <i class="fas fa-question-circle me-2"></i>Formatação HTML
+                </h6>
+            </div>
+            <div class="card-body">
+                <h6>Tags Suportadas:</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <tr>
+                            <td><code>&lt;b&gt;</code></td>
+                            <td>Negrito</td>
+                        </tr>
+                        <tr>
+                            <td><code>&lt;i&gt;</code></td>
+                            <td>Itálico</td>
+                        </tr>
+                        <tr>
+                            <td><code>&lt;u&gt;</code></td>
+                            <td>Sublinhado</td>
+                        </tr>
+                        <tr>
+                            <td><code>&lt;s&gt;</code></td>
+                            <td>Riscado</td>
+                        </tr>
+                        <tr>
+                            <td><code>&lt;code&gt;</code></td>
+                            <td>Código</td>
+                        </tr>
+                        <tr>
+                            <td><code>&lt;pre&gt;</code></td>
+                            <td>Pré-formatado</td>
+                        </tr>
+                    </table>
+                </div>
+                
+                <h6 class="mt-3">Emojis:</h6>
+                <p class="small">Use emojis para tornar as mensagens mais atrativas:</p>
+                <div class="d-flex flex-wrap gap-1">
+                    <span class="badge bg-light text-dark">🤖</span>
+                    <span class="badge bg-light text-dark">✅</span>
+                    <span class="badge bg-light text-dark">❌</span>
+                    <span class="badge bg-light text-dark">⚠️</span>
+                    <span class="badge bg-light text-dark">📋</span>
+                    <span class="badge bg-light text-dark">🔧</span>
+                    <span class="badge bg-light text-dark">💡</span>
+                    <span class="badge bg-light text-dark">🎯</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chaves Especiais -->
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-warning">
+                    <i class="fas fa-star me-2"></i>Chaves Especiais
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item px-0">
+                        <strong>welcome</strong>
+                        <small class="text-muted d-block">Mensagem de boas-vindas</small>
+                    </div>
+                    <div class="list-group-item px-0">
+                        <strong>help</strong>
+                        <small class="text-muted d-block">Mensagem de ajuda</small>
+                    </div>
+                    <div class="list-group-item px-0">
+                        <strong>error</strong>
+                        <small class="text-muted d-block">Mensagem de erro</small>
+                    </div>
+                    <div class="list-group-item px-0">
+                        <strong>maintenance</strong>
+                        <small class="text-muted d-block">Modo manutenção</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Preview -->
+<div class="modal fade" id="previewModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-eye me-2"></i>Preview da Mensagem
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info">
+                    <strong>Como aparecerá no Telegram:</strong>
+                </div>
+                <div class="border rounded p-3 bg-light telegram-preview">
+                    <div id="previewContent"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function previewMessage() {
+    const content = document.getElementById('content').value;
+    const previewContent = document.getElementById('previewContent');
+    
+    // Simular formatação do Telegram
+    let formattedContent = content
+        .replace(/\n/g, '<br>')
+        .replace(/<b>(.*?)<\/b>/g, '<strong>$1</strong>')
+        .replace(/<i>(.*?)<\/i>/g, '<em>$1</em>')
+        .replace(/<u>(.*?)<\/u>/g, '<u>$1</u>')
+        .replace(/<s>(.*?)<\/s>/g, '<s>$1</s>')
+        .replace(/<code>(.*?)<\/code>/g, '<code class="bg-secondary text-white px-1 rounded">$1</code>')
+        .replace(/<pre>(.*?)<\/pre>/g, '<pre class="bg-dark text-white p-2 rounded">$1</pre>');
+    
+    previewContent.innerHTML = formattedContent || '<em class="text-muted">Conteúdo vazio</em>';
+    
+    const modal = new bootstrap.Modal(document.getElementById('previewModal'));
+    modal.show();
+}
+
+// Validação em tempo real da chave
+document.getElementById('key').addEventListener('input', function(e) {
+    let value = e.target.value;
+    // Remove caracteres não permitidos
+    value = value.toLowerCase().replace(/[^a-z0-9_]/g, '');
+    e.target.value = value;
+});
+
+// Auto-resize do textarea
+document.getElementById('content').addEventListener('input', function(e) {
+    e.target.style.height = 'auto';
+    e.target.style.height = e.target.scrollHeight + 'px';
+});
+</script>
+
+<style>
+.telegram-preview {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    line-height: 1.4;
+}
+
+.form-control:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+    transform: translateY(-1px);
+}
+</style>
+{% endblock %}
